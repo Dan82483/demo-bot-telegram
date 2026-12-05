@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Георгий — боты и парсеры на Python. Работающие демо</title>
+<meta name="description" content="Telegram-боты, парсеры и автоматизация на Python. Четыре демо, которые работают прямо в браузере, без установки.">
+<style>
+  :root{
+    --bg:#0b1018; --card:#131b26; --card2:#0f1620; --line:#25303f;
+    --txt:#e8eef6; --dim:#93a3b8; --acc:#4da2ff; --ok:#3ddc97;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  a{color:var(--acc);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  header{padding:56px 0 32px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+  h1{font-size:clamp(26px,5vw,40px);line-height:1.15;margin:0 0 18px;letter-spacing:-.02em}
+  h1 span{color:var(--acc)}
+  .lead{font-size:clamp(16px,2.4vw,19px);color:var(--dim);margin:0 0 26px;max-width:44em}
+  .facts{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+  .facts li{
+    font-size:14px;color:var(--txt);background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:7px 15px;
+  }
+  .facts li b{color:var(--ok);font-weight:600}
+
+  h2{font-size:clamp(20px,3.2vw,26px);margin:48px 0 8px;letter-spacing:-.01em}
+  .sub{color:var(--dim);margin:0 0 22px;font-size:15px}
+
+  .grid{display:grid;gap:16px;grid-template-columns:1fr}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+
+  .item{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:22px;display:flex;flex-direction:column;
+  }
+  .item h3{font-size:18px;margin:0 0 6px;line-height:1.3}
+  .item .tag{
+    display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ok);margin:0 0 12px;font-weight:600;
+  }
+  .item p{margin:0 0 14px;color:var(--dim);font-size:15px}
+  .item ul{margin:0 0 18px;padding-left:20px;color:var(--dim);font-size:14.5px}
+  .item ul li{margin-bottom:5px}
+  .item .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:auto;flex-wrap:wrap}
+  .price{font-size:15px;color:var(--txt)}
+  .price b{font-size:19px;font-weight:700}
+  .go{
+    display:inline-block;background:var(--acc);color:#04121f;font-weight:600;
+    padding:10px 18px;border-radius:9px;font-size:15px;
+  }
+  .go:hover{text-decoration:none;filter:brightness(1.08)}
+
+  .honest{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:28px}
+  .honest h3{margin:0 0 10px;font-size:17px}
+  .honest ul{margin:0;padding-left:20px;color:var(--dim);font-size:14.5px}
+  .honest li{margin-bottom:7px}
+
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+  th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+  td:last-child,th:last-child{text-align:right;white-space:nowrap}
+
+  .how{list-style:none;counter-reset:s;margin:18px 0 0;padding:0}
+  .how li{counter-increment:s;position:relative;padding-left:44px;margin-bottom:16px;color:var(--dim);font-size:15px}
+  .how li::before{
+    content:counter(s);position:absolute;left:0;top:-2px;
+    width:30px;height:30px;border-radius:50%;background:var(--card);
+    border:1px solid var(--line);color:var(--acc);
+    display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;
+  }
+  .how li b{color:var(--txt);display:block;margin-bottom:2px}
+
+  footer{
+    margin-top:52px;padding:28px 0 44px;border-top:1px solid var(--line);
+    color:var(--dim);font-size:14px;
+  }
+  footer .links{display:flex;flex-wrap:wrap;gap:18px;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">Георгий · Python, Telegram, парсинг</p>
+    <h1>Боты и парсеры, которые<br><span>уже работают</span></h1>
+    <p class="lead">
+      Ниже четыре живых демо. Не скриншоты и не видео — открываются в браузере,
+      кнопки нажимаются, данные настоящие. Это то, что вы получите, только с вашим прайсом,
+      вашими полями и вашим текстом.
+    </p>
+    <ul class="facts">
+      <li><b>4</b> рабочих демо</li>
+      <li>Telegram · Python 3 · SQLite</li>
+      <li>Без платных сервисов и подписок</li>
+      <li>Исходники остаются вам</li>
+      <li>Самозанятый, чек предоставляю</li>
+    </ul>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <h2>Демо</h2>
+  <p class="sub">Каждое открывается в один клик, на телефоне тоже. Ничего скачивать не нужно.</p>
+
+  <div class="grid">
+
+    <div class="item">
+      <span class="tag">Работает · бот</span>
+      <h3>Бот заявок и записи на замер</h3>
+      <p>Принимает заявку, присылает её владельцу с кнопками «Принять» / «Отклонить», пишет клиента на свободный час. Заявки и брони живут в базе — перезапуск их не стирает.</p>
+      <ul>
+        <li>57 автоматических проверок, все пройдены</li>
+        <li>Занятый слот нельзя забронировать дважды</li>
+        <li>Без токена показывает честное «уведомление не отправлено»</li>
+      </ul>
+      <div class="row">
+        <span class="price">от <b>6 000 ₽</b> · 2 дня</span>
+        <a class="go" href="https://dan82483.github.io/demo-bot-telegram/demo.html">Открыть демо</a>
+      </div>
+    </div>
+
+    <div class="item">
+      <span class="tag">Работает · бот</span>
+      <h3>Бот записи для барбершопа</h3>
+      <p>Запись на услугу, выбор мастера и времени, подтверждение. Клиент не звонит администратору и не ждёт ответа в директе.</p>
+      <ul>
+        <li>Слоты из расписания, занятое время недоступно</li>
+        <li>Напоминания за день и за два часа</li>
+        <li>Перенос и отмена без звонка</li>
+      </ul>
+      <div class="row">
+        <span class="price">от <b>8 000 ₽</b> · 2–3 дня</span>
+        <a class="go" href="https://gerg666666-pixel.github.io/site-studio/booking/">Открыть демо</a>
+      </div>
+    </div>
+
+    <div class="item">
+      <span class="tag">Работает · парсер</span>
+      <h3>Парсер цен с выгрузкой в таблицу</h3>
+      <p>Собирает карточки по списку артикулов, сверяет с прошлым запуском, показывает, что подорожало, и присылает сводку в Telegram.</p>
+      <ul>
+        <li>Прогресс и повторы при сбоях видны на экране</li>
+        <li>Лог пропусков — видно, что не собралось и почему</li>
+        <li>Выгрузка в Google Sheets и Excel</li>
+      </ul>
+      <div class="row">
+        <span class="price">от <b>6 000 ₽</b> · 2–3 дня</span>
+        <a class="go" href="https://gerg666666-pixel.github.io/site-studio/parser/">Открыть демо</a>
+      </div>
+    </div>
+
+    <div class="item">
+      <span class="tag">Работает · поиск с ИИ</span>
+      <h3>Поисковик с ответом и источниками</h3>
+      <p>Один вопрос вместо десяти вкладок: короткий ответ и ссылка на каждый пункт. Поиск настоящий, идёт прямо в окне страницы.</p>
+      <ul>
+        <li>Каждое утверждение помечено номером источника</li>
+        <li>С ключом Gemini — пересказ, без ключа — честные фрагменты</li>
+        <li>История запросов хранится только в браузере</li>
+      </ul>
+      <div class="row">
+        <span class="price">от <b>15 000 ₽</b> · 3–5 дней</span>
+        <a class="go" href="https://dan82483.github.io/demo-bot-telegram/search/">Открыть демо</a>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="honest">
+    <h3>Что честно сказать заранее</h3>
+    <ul>
+      <li>Демо работают на встроенных данных, чтобы не дёргать чужие сайты и не жечь чужие лимиты. В вашей версии те же шаги идут по вашим данным и вашему расписанию.</li>
+      <li>Бот в Telegram требует токена от @BotFather и вашего числового ID — это две строки в настройках, пятиминутное дело. Пока их нет, бот не пишет в Telegram: это ограничение платформы, а не кода.</li>
+      <li>Круглосуточная работа — это отдельный шаг: сервер или ваш компьютер, который не выключается. Настраиваю, если нужно.</li>
+      <li>Не беру чужой стек, в котором не разбираюсь, и не обещаю сроков, которые не выдержу.</li>
+    </ul>
+  </div>
+
+  <h2>Цены</h2>
+  <p class="sub">Ориентир, чтобы не тратить ваше время на «а сколько будет». Точная сумма — после одного сообщения с задачей. На Kwork те же работы стоят дешевле: там своя комиссия и короткие заказы.</p>
+  <table>
+    <tr><th>Что</th><th>Срок</th><th>Цена</th></tr>
+    <tr><td>Бот заявок: клиент пишет — вы получаете в личку</td><td>2 дня</td><td>от 6 000 ₽</td></tr>
+    <tr><td>Бот записи: слоты, напоминания, перенос</td><td>2–3 дня</td><td>от 8 000 ₽</td></tr>
+    <tr><td>Парсер: сбор, сравнение, выгрузка в таблицу</td><td>2–3 дня</td><td>от 6 000 ₽</td></tr>
+    <tr><td>Заявки с сайта в CRM (amoCRM, Google Sheets, Telegram)</td><td>3 дня</td><td>от 10 000 ₽</td></tr>
+    <tr><td>ИИ-ассистент для ответов клиентам</td><td>3–5 дней</td><td>от 25 000 ₽</td></tr>
+    <tr><td>Аудит и починка сломанного бота</td><td>1 день</td><td>2 500 ₽</td></tr>
+    <tr><td>Автоматизация n8n на вашем сервере</td><td>2 дня</td><td>от 4 400 ₽</td></tr>
+  </table>
+
+  <h2>Как это выглядит</h2>
+  <ol class="how">
+    <li><b>Пишете задачу в двух словах</b>Прайс, поля, кто получает уведомления. Без брифов на десять страниц.</li>
+    <li><b>Отвечаю суммой и сроком</b>В тот же день. Если задача мне не подходит — говорю прямо и не тяну время.</li>
+    <li><b>Показываю работающее демо</b>До оплаты. Убеждаетесь, что кнопки и логика те, что нужны.</li>
+    <li><b>Отдаю исходники и инструкцию</b>Плюс две недели на правки, если что-то поведёт себя не так.</li>
+  </ol>
+
+  <footer>
+    <div class="links">
+      <a href="https://kwork.ru/user/jljclch">Написать на Kwork</a>
+      <a href="https://gerg666666-pixel.github.io/site-studio/portfolio/">Портфолио и цены</a>
+      <a href="https://dan82483.github.io/demo-bot-telegram/">Исходники бота и автотест</a>
+    </div>
+    <div>Работаю как самозанятый, чек предоставляю. Демо на этой странице — рабочие прототипы, а не коммерческие версии: данные встроенные, чтобы ничего не ломать на чужих сервисах.</div>
+  </footer>
+
+</main>
+
+</body>
+</html>
