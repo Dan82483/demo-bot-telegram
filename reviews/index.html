@@ -259,7 +259,7 @@
     scroll();
   }
 
-  function card(title, body, copyText){
+  function card(title, body, copyText, onCopy){
     var box = document.createElement('div');
     box.className = 'pin';
     var h = document.createElement('b');
@@ -276,7 +276,7 @@
       c.className = 'copy';
       c.textContent = 'Скопировать текст';
       c.onclick = function(){
-        var done = function(){ c.textContent = 'Скопировано'; };
+        var done = function(){ c.textContent = 'Скопировано'; if(onCopy) onCopy(); };
         if(navigator.clipboard && navigator.clipboard.writeText){
           navigator.clipboard.writeText(copyText).then(done, function(){ c.textContent = 'Не вышло — выделите вручную'; });
         } else {
@@ -306,11 +306,10 @@
   function place(name){
     addLog('Клиент выбрал площадку: ' + name, 'b-info');
     botSay('Открыл ' + name + '. Текст уже готов — просто вставьте, если не хочется придумывать.', 600, function(){
-      card('Готовый текст отзыва · можно править', REVIEW, REVIEW);
+      card('Готовый текст отзыва · можно править', REVIEW, REVIEW, function(){ addLog('Клиент скопировал готовый текст отзыва', 'b-ok'); });
       setTimeout(function(){
-        bubble('Спасибо. Если что-то будет нужно по машине — просто напишите сюда.', 'bot');
-        addLog('Клиент дошёл до площадки, текст скопирован', 'b-ok');
-      }, 1400);
+         bubble('Спасибо. Если что-то будет нужно по машине — просто напишите сюда.', 'bot');
+       }, 1400);
     });
   }
 
@@ -362,3 +361,4 @@
 </script>
 </body>
 </html>
+
