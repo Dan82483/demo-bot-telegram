@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поиск с ИИ-диалогом — рабочий прототип</title>
+<meta name="description" content="Одна вкладка вместо строки поиска: вопрос, ответ с цитатами и ссылками на источники. Работающий прототип, не макет.">
+<style>
+  :root{
+    --bg:#0a0f1c; --bg2:#0e1626; --panel:#121c2e; --line:#22314a;
+    --text:#e8eefb; --muted:#93a4c0; --accent:#3b82f6; --accent2:#22c55e;
+    --warn:#f59e0b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #16233b 0%, var(--bg) 60%);
+    color:var(--text); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex; flex-direction:column;
+  }
+  header{
+    display:flex; align-items:center; gap:12px; padding:14px 20px;
+    border-bottom:1px solid var(--line); background:rgba(10,15,28,.85); backdrop-filter:blur(8px);
+    position:sticky; top:0; z-index:5;
+  }
+  .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#22c55e);
+    display:grid;place-items:center;font-weight:700;font-size:15px}
+  .title{font-weight:600}
+  .title small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+  .grow{flex:1}
+  .btn{
+    border:1px solid var(--line); background:var(--panel); color:var(--text);
+    padding:8px 14px; border-radius:10px; cursor:pointer; font-size:14px;
+  }
+  .btn:hover{border-color:#34507c}
+  .btn.primary{background:var(--accent); border-color:var(--accent); font-weight:600}
+  .btn:disabled{opacity:.5; cursor:default}
+  main{flex:1; overflow-y:auto; padding:24px 20px 12px}
+  .wrap{max-width:820px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+  .hero{color:var(--muted)}
+  .hero h1{font-size:24px; margin:0 0 6px; color:var(--text)}
+  .hero p{margin:0 0 10px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{border:1px solid var(--line); background:var(--panel); color:var(--muted);
+    border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer}
+  .chip:hover{color:var(--text); border-color:#34507c}
+  .msg{display:flex; gap:12px}
+  .ava{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:600}
+  .ava.me{background:#1f2b42;color:#b9c8e2}
+  .ava.ai{background:linear-gradient(135deg,#2563eb,#22c55e);color:#fff}
+  .bubble{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; flex:1; min-width:0}
+  .q{font-weight:500}
+  .answer h3{margin:0 0 8px; font-size:15px; color:var(--accent2); letter-spacing:.02em; text-transform:uppercase}
+  .answer p{margin:0 0 10px}
+  .answer ul{margin:0 0 10px; padding-left:20px}
+  .answer li{margin-bottom:6px}
+  .cite{color:var(--accent); text-decoration:none; font-size:13px; vertical-align:super}
+  .answersrc{border-top:1px dashed var(--line); margin-top:12px; padding-top:10px}
+  .answersrc b{font-size:13px; color:var(--muted); font-weight:600}
+  .answersrc ol{margin:8px 0 0; padding-left:20px; font-size:14px}
+  .answersrc li{margin-bottom:7px}
+  .answersrc a{color:#9dc0ff}
+  .answersrc a:hover{color:#cfe0ff}
+  .snippet{color:var(--muted); font-size:13px; display:block; margin-top:2px}
+  .status{color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent2); animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .err{border-color:#7f2d2d; background:#2a1417; color:#ffb4b4}
+  footer{border-top:1px solid var(--line); padding:12px 20px; background:rgba(10,15,28,.9)}
+  .composer{max-width:820px; margin:0 auto; display:flex; gap:10px; align-items:flex-end}
+  textarea{
+    flex:1; resize:none; min-height:50px; max-height:160px; padding:14px 16px;
+    background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px;
+    font:inherit; outline:none;
+  }
+  textarea:focus{border-color:#3b82f6}
+  .hint{max-width:820px;margin:8px auto 0;font-size:12px;color:var(--muted)}
+  .modal{position:fixed; inset:0; background:rgba(4,8,16,.72); display:none; place-items:center; z-index:20; padding:20px}
+  .modal.on{display:grid}
+  .card{background:var(--bg2); border:1px solid var(--line); border-radius:16px; padding:22px; max-width:520px; width:100%}
+  .card h2{margin:0 0 8px; font-size:18px}
+  .card p{color:var(--muted); font-size:14px; margin:0 0 14px}
+  .card label{display:block; font-size:13px; color:var(--muted); margin:14px 0 6px}
+  .card input{width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--text); font:inherit; outline:none}
+  .card input:focus{border-color:#3b82f6}
+  .card .row{display:flex; gap:10px; justify-content:flex-end; margin-top:18px}
+  .tag{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);
+    border-radius:6px;padding:2px 7px;margin-left:8px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">П</div>
+  <div class="title">Поиск<span id="modeLabel"><small>поиск живой · ИИ по вашему ключу</small></span></div>
+  <div class="grow"></div>
+  <button class="btn" id="settingsBtn">Ключ и настройки</button>
+</header>
+
+<main id="main">
+  <div class="wrap" id="wrap">
+    <div class="hero" id="hero">
+      <h1>Спросите — ответ придёт с источниками</h1>
+      <p>Вместо строки поиска и десяти вкладок: один вопрос, короткий ответ и ссылки на каждый пункт. Поиск работает по-настоящему, прямо в этом окне.</p>
+      <div class="chips" id="chips">
+        <button class="chip">Что такое RAG и зачем он нужен</button>
+        <button class="chip">Чем отличается ФНС от налоговой инспекции</button>
+        <button class="chip">Как работает солнечная панель</button>
+        <button class="chip">История барбершопов</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="composer">
+    <textarea id="input" rows="1" placeholder="Спросите что угодно…"></textarea>
+    <button class="btn primary" id="send">Найти</button>
+  </div>
+  <div class="hint">Поиск — Википедия через открытый API. ИИ-пересказ включается ключом Gemini в настройках; без ключа ответ собирается из найденных фрагментов. История хранится только в браузере.</div>
+</footer>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <h2>Настройки</h2>
+    <p>Ключ Gemini хранится в localStorage этого браузера и уходит только в Google. На мой сервер ничего не отправляется — сервера нет.</p>
+    <label for="key">Ключ Gemini API (необязательно)</label>
+    <input id="key" type="password" placeholder="AIza…" autocomplete="off">
+    <label for="model">Модель</label>
+    <input id="model" type="text" placeholder="gemini-2.0-flash" autocomplete="off">
+    <div class="row">
+      <button class="btn" id="clearHist">Очистить историю</button>
+      <button class="btn primary" id="saveCfg">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var wrap = $("wrap"), main = $("main"), input = $("input");
+  var CFG_KEY = "ps_cfg_v1", HIST_KEY = "ps_hist_v1";
+  var cfg = { key: "", model: "gemini-2.0-flash" };
+  var history = [];
+  var busy = false;
+
+  try {
+    var savedCfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+    if (savedCfg.key) cfg.key = savedCfg.key;
+    if (savedCfg.model) cfg.model = savedCfg.model;
+    history = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+  } catch(e) { /* повреждённое хранилище — стартуем с чистого */ }
+
+  function saveHist(){
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(history.slice(-30))); } catch(e){}
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  /* ---------- поиск ---------- */
+
+  function wikiSearch(q){
+    var url = "https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=" +
+      encodeURIComponent(q) + "&srlimit=5&format=json&origin=*";
+    return fetch(url).then(function(r){
+      if (!r.ok) throw new Error("Поиск ответил " + r.status);
+      return r.json();
+    }).then(function(d){
+      var hits = (d.query && d.query.search) || [];
+      return hits.map(function(h){
+        return { title: h.title, snippet: stripTags(h.snippet) };
+      });
+    });
+  }
+
+  function stripTags(html){
+    var d = document.createElement("div");
+    d.innerHTML = html || "";
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function wikiExtract(title){
+    var url = "https://ru.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1" +
+      "&exintro=1&redirects=1&titles=" + encodeURIComponent(title) + "&format=json&origin=*";
+    return fetch(url).then(function(r){ return r.json(); }).then(function(d){
+      var pages = (d.query && d.query.pages) || {};
+      var out = "";
+      Object.keys(pages).forEach(function(k){
+        var p = pages[k];
+        if (p && p.extract) out = p.extract;
+      });
+      return out;
+    }).catch(function(){ return ""; });
+  }
+
+  function pageUrl(title){
+    return "https://ru.wikipedia.org/wiki/" + encodeURIComponent(title.replace(/ /g, "_"));
+  }
+
+  /* ---------- ИИ ---------- */
+
+  function gemini(question, sources){
+    var ctx = sources.map(function(s, i){
+      return "[" + (i+1) + "] " + s.title + "\n" + (s.extract || s.snippet || "").slice(0, 1200);
+    }).join("\n\n");
+
+    var prompt = "Вопрос: " + question + "\n\nНайденные фрагменты:\n" + ctx +
+      "\n\nОтветь по-русски, 3-5 предложений или короткий список. Каждый факт помечай ссылкой на номер фрагмента в квадратных скобках, например [1]. " +
+      "Если во фрагментах ответа нет — напиши ровно: «В найденном ответа нет» и предложи переформулировать вопрос. Не выдумывай факты.";
+
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(cfg.model) + ":generateContent?key=" + encodeURIComponent(cfg.key);
+
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    }).then(function(r){
+      return r.json().then(function(d){
+        if (!r.ok) throw new Error((d.error && d.error.message) || ("Gemini ответил " + r.status));
+        var parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+        var text = parts.map(function(p){ return p.text || ""; }).join("").trim();
+        if (!text) throw new Error("Пустой ответ модели");
+        return text;
+      });
+    });
+  }
+
+  function cutWords(t, limit){
+    t = t.replace(/\s+/g, " ").trim();
+    if (t.length <= limit) return t;
+    var piece = t.slice(0, limit);
+    var sp = piece.lastIndexOf(" ");
+    if (sp > limit * 0.6) piece = piece.slice(0, sp);
+    return piece.replace(/[,;:\-–—]+$/, "") + "…";
+  }
+
+  function extractive(question, sources){
+    var lines = sources.slice(0, 3).map(function(s, i){
+      var t = (s.extract || s.snippet || "").replace(/\s+/g, " ").trim();
+      var sentences = t.split(/(?<=\.)\s/).slice(0, 3).join(" ");
+      var cut = cutWords(sentences, 320);
+      return (cut || "фрагмент пуст") + " [" + (i+1) + "]";
+    });
+    return lines.join("\n\n");
+  }
+
+  /* ---------- рендер ---------- */
+
+  function addQuestion(q){
+    var el = document.createElement("div");
+    el.className = "msg";
+    el.innerHTML = '<div class="ava me">Вы</div><div class="bubble"><div class="q">' + esc(q) + "</div></div>";
+    wrap.appendChild(el);
+    scrollDown();
+  }
+
+  function addStatus(text){
+    var el = document.createElement("div");
+    el.className = "msg";
+    el.innerHTML = '<div class="ava ai">И</div><div class="bubble"><div class="status"><span class="dot"></span>' + esc(text) + "</div></div>";
+    wrap.appendChild(el);
+    scrollDown();
+    return el;
+  }
+
+  function linkify(text){
+    var safe = esc(text);
+    return safe.replace(/\[(\d+)\]/g, function(m, n){
+      return '<a class="cite" href="#src-' + n + '">[' + n + "]</a>";
+    }).replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>");
+  }
+
+  function addAnswer(text, sources, meta){
+    var el = document.createElement("div");
+    el.className = "msg";
+    var srcHtml = sources.map(function(s, i){
+      return "<li id=\"src-" + (i+1) + "\"><a href=\"" + esc(pageUrl(s.title)) + "\" target=\"_blank\" rel=\"noopener\">" +
+        esc(s.title) + "</a><span class=\"snippet\">" + esc((s.snippet || "").slice(0, 180)) + "</span></li>";
+    }).join("");
+    var tag = meta && meta.mode === "ai" ? '<span class="tag">ИИ · ' + esc(cfg.model) + "</span>" : '<span class="tag">без ИИ · фрагменты</span>';
+    el.innerHTML =
+      '<div class="ava ai">И</div><div class="bubble answer">' +
+      "<h3>Ответ " + tag + "</h3><p>" + linkify(text) + "</p>" +
+      '<div class="answersrc"><b>Источники</b><ol>' + srcHtml + "</ol></div>" +
+      "</div>";
+    wrap.appendChild(el);
+    scrollDown();
+  }
+
+  function addError(text){
+    var el = document.createElement("div");
+    el.className = "msg";
+    el.innerHTML = '<div class="ava ai">И</div><div class="bubble err">' + esc(text) + "</div>";
+    wrap.appendChild(el);
+    scrollDown();
+  }
+
+  function scrollDown(){ main.scrollTop = main.scrollHeight; }
+
+  /* ---------- сценарий ---------- */
+
+  function ask(q){
+    if (busy || !q.trim()) return;
+    busy = true;
+    $("send").disabled = true;
+    var h1 = document.querySelector("#hero h1"), lead = document.querySelector("#hero p");
+    if (h1) h1.style.display = "none";
+    if (lead) lead.style.display = "none";
+    addQuestion(q);
+    var st = addStatus("Ищу по источникам…");
+
+    wikiSearch(q).then(function(hits){
+      if (!hits.length) throw new Error("По этому запросу ничего не нашлось. Попробуйте сформулировать иначе.");
+      st.remove();
+      var st2 = addStatus("Читаю найденные страницы…");
+      return Promise.all(hits.map(function(h){
+        return wikiExtract(h.title).then(function(ex){
+          return { title: h.title, snippet: h.snippet, extract: ex };
+        });
+      })).then(function(sources){
+        st2.remove();
+        if (cfg.key){
+          var st3 = addStatus("Собираю ответ по фрагментам…");
+          return gemini(q, sources).then(function(text){
+            st3.remove();
+            addAnswer(text, sources, { mode: "ai" });
+            return { q: q, text: text, sources: sources, mode: "ai" };
+          }).catch(function(err){
+            st3.remove();
+            addError("ИИ не ответил: " + err.message + ". Показываю ответ из фрагментов.");
+            var t = extractive(q, sources);
+            addAnswer(t, sources, { mode: "raw" });
+            return { q: q, text: t, sources: sources, mode: "raw" };
+          });
+        }
+        var t = extractive(q, sources);
+        addAnswer(t, sources, { mode: "raw" });
+        return { q: q, text: t, sources: sources, mode: "raw" };
+      });
+    }).then(function(rec){
+      if (!rec) return;
+      history.push({ q: rec.q, mode: rec.mode, sources: rec.sources.map(function(s){ return s.title; }),
+        at: new Date().toISOString() });
+      saveHist();
+    }).catch(function(err){
+      st.remove();
+      addError(err.message || "Не получилось выполнить поиск");
+    }).then(function(){
+      busy = false;
+      $("send").disabled = false;
+      input.focus();
+    });
+  }
+
+  /* ---------- интерфейс ---------- */
+
+  function autosize(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+  }
+
+  $("send").addEventListener("click", function(){ ask(input.value); input.value = ""; autosize(); });
+  input.addEventListener("input", autosize);
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); ask(input.value); input.value = ""; autosize(); }
+  });
+
+  $("chips").addEventListener("click", function(e){
+    var b = e.target.closest("button.chip");
+    if (b) ask(b.textContent);
+  });
+
+  $("settingsBtn").addEventListener("click", function(){
+    $("key").value = cfg.key;
+    $("model").value = cfg.model;
+    $("modal").classList.add("on");
+  });
+  $("modal").addEventListener("click", function(e){
+    if (e.target === $("modal")) $("modal").classList.remove("on");
+  });
+  $("saveCfg").addEventListener("click", function(){
+    cfg.key = $("key").value.trim();
+    cfg.model = ($("model").value.trim() || "gemini-2.0-flash");
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e){}
+    $("modeLabel").innerHTML = cfg.key
+      ? "<small>поиск живой · ИИ включён (" + esc(cfg.model) + ")</small>"
+      : "<small>поиск живой · ИИ по вашему ключу</small>";
+    $("modal").classList.remove("on");
+  });
+  $("clearHist").addEventListener("click", function(){
+    history = [];
+    try { localStorage.removeItem(HIST_KEY); } catch(e){}
+    $("modal").classList.remove("on");
+  });
+
+  if (cfg.key) {
+    $("modeLabel").innerHTML = "<small>поиск живой · ИИ включён (" + esc(cfg.model) + ")</small>";
+  }
+  autosize();
+})();
+</script>
+</body>
+</html>
